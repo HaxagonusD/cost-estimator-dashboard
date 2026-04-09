@@ -43,97 +43,6 @@
     display: flex;
   }
 
-  /* ─── Sidebar ─── */
-  .sidebar {
-    width: 220px;
-    min-height: 100vh;
-    background: var(--panel);
-    border-right: 1px solid var(--border-subtle);
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    position: sticky;
-    top: 0;
-    height: 100vh;
-    overflow-y: auto;
-  }
-
-  .sidebar-logo {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    padding: 20px 16px 16px;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .logo-mark {
-    width: 22px;
-    height: 22px;
-    background: var(--accent-bg);
-    border-radius: 5px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .logo-mark svg { width: 13px; height: 13px; }
-
-  .logo-text {
-    font-size: 13px;
-    font-weight: 590;
-    color: var(--text-primary);
-    letter-spacing: -0.13px;
-  }
-
-  .sidebar-section {
-    padding: 20px 8px 8px;
-  }
-
-  .sidebar-label {
-    font-size: 11px;
-    font-weight: 510;
-    color: var(--text-subtle);
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    padding: 0 8px;
-    margin-bottom: 4px;
-  }
-
-  .sidebar-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 510;
-    color: var(--text-muted);
-    cursor: pointer;
-    transition: background 0.1s, color 0.1s;
-    text-decoration: none;
-  }
-
-  .sidebar-item:hover { background: rgba(255,255,255,0.04); color: var(--text-secondary); }
-
-  .sidebar-item.active {
-    background: rgba(113,112,255,0.1);
-    color: var(--accent);
-  }
-
-  .sidebar-item svg { width: 14px; height: 14px; opacity: 0.8; flex-shrink: 0; }
-  .sidebar-item.active svg { opacity: 1; }
-
-  .sidebar-meta {
-    margin-top: auto;
-    padding: 16px;
-    border-top: 1px solid var(--border-subtle);
-    font-size: 11px;
-    font-weight: 400;
-    color: var(--text-subtle);
-    font-family: var(--mono);
-  }
-
   /* ─── Main ─── */
   .main {
     flex: 1;
@@ -142,36 +51,11 @@
     flex-direction: column;
   }
 
-  .topbar {
-    height: 52px;
-    border-bottom: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 28px;
-    flex-shrink: 0;
-  }
-
-  .topbar-title {
-    font-size: 13px;
-    font-weight: 510;
-    color: var(--text-secondary);
-    letter-spacing: -0.13px;
-  }
-
-  .topbar-range {
-    font-size: 12px;
-    font-weight: 400;
-    color: var(--text-subtle);
-    font-family: var(--mono);
-    background: rgba(255,255,255,0.03);
-    border: 1px solid var(--border-subtle);
-    padding: 3px 10px;
-    border-radius: 4px;
-  }
-
   .content {
     padding: 28px;
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -831,69 +715,76 @@
   .stat-card:nth-child(5) { animation-delay: 0.20s; }
   .chart-card { animation: fadeUp 0.4s ease 0.2s both; }
   .table-card { animation: fadeUp 0.4s ease 0.28s both; }
+
+  /* ─── Responsive ─── */
+
+  /* Tablet */
+  @media (max-width: 1024px) {
+    .stats-grid { grid-template-columns: repeat(3, 1fr); }
+    .result-grid { grid-template-columns: repeat(3, 1fr); }
+    .sug-id { display: none; }
+  }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .content { padding: 0; gap: 0; }
+
+    .stat-card, .chart-card, .table-card, .estimator-card { margin: 0 14px 12px; }
+    .import-banner { margin: 0 14px 16px; }
+    .loaded-chip { margin: 0 14px 12px; }
+    .page-header { margin: 16px 14px 10px; }
+
+    .stats-grid { grid-template-columns: 1fr; gap: 8px; }
+    .stat-value { font-size: 20px; }
+
+    /* charts-row stacking moved to its own breakpoint below */
+    .chart-wrap { height: 160px; }
+
+    .import-banner { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .import-banner-text { flex-wrap: wrap; }
+    .import-banner-label { display: block; margin-bottom: 4px; }
+    .import-banner-text { line-height: 1.5; }
+
+    .estimator-header { flex-direction: column; gap: 10px; }
+    .estimator-tokens-summary { align-self: flex-start; }
+
+    .result-grid { grid-template-columns: repeat(2, 1fr); }
+    .result-val.large { font-size: 18px; }
+
+    /* Scrollable table on small screens */
+    .table-card { overflow-x: auto; }
+    table { min-width: 560px; }
+
+    thead th { padding: 8px 10px; }
+    tbody td { padding: 9px 10px; }
+
+    tbody td:not(:first-child) { font-size: 13px; }
+
+    /* Hide cost bar on mobile to save space */
+    .cost-bar-track { display: none; }
+
+    .sug-id, .sug-price { display: none; }
+  }
+
+  /* Stack chart cards sooner than the general mobile breakpoint */
+  @media (max-width: 900px) {
+    .charts-row { grid-template-columns: 1fr; gap: 12px; }
+  }
+
+  /* Very small */
+  @media (max-width: 420px) {
+    .stats-grid { grid-template-columns: 1fr; }
+    .stat-value { font-size: 18px; }
+    .result-grid { grid-template-columns: 1fr 1fr; }
+    .page-title { font-size: 20px; }
+    .estimator-btn { padding: 6px 10px; font-size: 11px; }
+  }
 </style>
 </head>
 <body>
 
-<!-- Sidebar -->
-<aside class="sidebar">
-  <div class="sidebar-logo">
-    <div class="logo-mark">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
-      </svg>
-    </div>
-    <span class="logo-text">OpenRouter</span>
-  </div>
-
-  <div class="sidebar-section">
-    <div class="sidebar-label">Analytics</div>
-    <a class="sidebar-item active" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
-      </svg>
-      Cost Analytics
-    </a>
-    <a class="sidebar-item" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
-      </svg>
-      Usage Trends
-    </a>
-    <a class="sidebar-item" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
-      </svg>
-      Model Compare
-    </a>
-  </div>
-
-  <div class="sidebar-section">
-    <div class="sidebar-label">Data</div>
-    <a class="sidebar-item" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
-      </svg>
-      Generations Log
-    </a>
-    <a class="sidebar-item" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>
-      </svg>
-      API Keys
-    </a>
-  </div>
-
-  <div class="sidebar-meta" id="sidebarMeta">Mar 13 – Apr 8, 2026</div>
-</aside>
-
 <!-- Main content -->
 <main class="main">
-  <div class="topbar">
-    <span class="topbar-title">Cost Analytics</span>
-    <span class="topbar-range" id="topbarRange">2026-03-13 → 2026-04-08</span>
-  </div>
-
   <div class="content">
 
     <!-- Page header -->
