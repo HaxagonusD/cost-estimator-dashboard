@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cost Analytics — OpenRouter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #08090a;
+    --panel: #0f1011;
+    --surface: #191a1b;
+    --surface-2: #28282c;
+    --text-primary: #f7f8f8;
+    --text-secondary: #d0d6e0;
+    --text-muted: #8a8f98;
+    --text-subtle: #62666d;
+    --accent: #7170ff;
+    --accent-bg: #5e6ad2;
+    --accent-hover: #828fff;
+    --border: rgba(255,255,255,0.08);
+    --border-subtle: rgba(255,255,255,0.05);
+    --green: #27a644;
+    --green-2: #10b981;
+    --font: 'Inter', -apple-system, system-ui, sans-serif;
+    --mono: 'JetBrains Mono', 'SF Mono', ui-monospace, monospace;
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text-primary);
+    font-family: var(--font);
+    font-feature-settings: "cv01", "ss03";
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: var(--panel);
+    border-right: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .sidebar-logo {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .logo-mark {
+    width: 22px;
+    height: 22px;
+    background: var(--accent-bg);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .logo-mark svg { width: 13px; height: 13px; }
+
+  .logo-text {
+    font-size: 13px;
+    font-weight: 590;
+    color: var(--text-primary);
+    letter-spacing: -0.13px;
+  }
+
+  .sidebar-section {
+    padding: 20px 8px 8px;
+  }
+
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 510;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 0 8px;
+    margin-bottom: 4px;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background 0.1s, color 0.1s;
+    text-decoration: none;
+  }
+
+  .sidebar-item:hover { background: rgba(255,255,255,0.04); color: var(--text-secondary); }
+
+  .sidebar-item.active {
+    background: rgba(113,112,255,0.1);
+    color: var(--accent);
+  }
+
+  .sidebar-item svg { width: 14px; height: 14px; opacity: 0.8; flex-shrink: 0; }
+  .sidebar-item.active svg { opacity: 1; }
+
+  .sidebar-meta {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-subtle);
+    font-family: var(--mono);
+  }
+
+  /* ─── Main ─── */
+  .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topbar {
+    height: 52px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--text-secondary);
+    letter-spacing: -0.13px;
+  }
+
+  .topbar-range {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-subtle);
+    font-family: var(--mono);
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border-subtle);
+    padding: 3px 10px;
+    border-radius: 4px;
+  }
+
+  .content {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* ─── Page header ─── */
+  .page-header {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .page-title {
+    font-size: 24px;
+    font-weight: 510;
+    color: var(--text-primary);
+    letter-spacing: -0.288px;
+  }
+
+  .page-subtitle {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-muted);
+    letter-spacing: -0.13px;
+  }
+
+  /* ─── Stat cards ─── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: background 0.15s;
+  }
+
+  .stat-card:hover { background: rgba(255,255,255,0.035); }
+
+  .stat-label {
+    font-size: 11px;
+    font-weight: 510;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+    font-weight: 300;
+    color: var(--text-primary);
+    letter-spacing: -0.6px;
+    font-family: var(--mono);
+    line-height: 1;
+  }
+
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.green { color: var(--green-2); }
+
+  .stat-sub {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-subtle);
+    font-family: var(--mono);
+  }
+
+  /* ─── Charts ─── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .chart-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 22px;
+  }
+
+  .chart-card.full { grid-column: 1 / -1; }
+
+  .chart-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .chart-title {
+    font-size: 13px;
+    font-weight: 590;
+    color: var(--text-primary);
+    letter-spacing: -0.13px;
+  }
+
+  .chart-legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 510;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap { position: relative; height: 200px; }
+  .chart-wrap.tall { height: 240px; }
+
+  /* ─── Token chart note ─── */
+  .chart-note {
+    font-size: 11px;
+    color: var(--text-subtle);
+    font-family: var(--mono);
+    margin-top: 10px;
+    font-weight: 400;
+  }
+
+  /* ─── Model table ─── */
+  .table-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .table-header-row {
+    padding: 16px 20px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .table-title {
+    font-size: 13px;
+    font-weight: 590;
+    color: var(--text-primary);
+    letter-spacing: -0.13px;
+  }
+
+  .table-count {
+    font-size: 11px;
+    font-weight: 510;
+    color: var(--text-subtle);
+    font-family: var(--mono);
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-subtle);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-size: 11px;
+    font-weight: 510;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    text-align: left;
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  thead th:not(:first-child) { text-align: right; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    transition: background 0.1s;
+  }
+
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: rgba(255,255,255,0.025); }
+
+  tbody td {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--text-secondary);
+    padding: 11px 20px;
+    vertical-align: middle;
+  }
+
+  tbody td:not(:first-child) {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .model-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .model-provider-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .model-slug {
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--text-primary);
+    letter-spacing: -0.13px;
+  }
+
+  .model-provider {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--text-subtle);
+    margin-top: 1px;
+  }
+
+  td.cost-cell {
+    color: var(--text-primary) !important;
+    font-weight: 500 !important;
+  }
+
+  td.zero { color: var(--text-subtle) !important; }
+
+  /* Cost bar overlay */
+  .cost-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .cost-bar-track {
+    width: 80px;
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 2px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .cost-bar-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    opacity: 0.7;
+  }
+
+  /* ─── Token split row ─── */
+  .token-split {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: flex-end;
+  }
+
+  .token-val { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; }
+  .token-label { font-size: 9px; font-weight: 510; letter-spacing: 0.4px; text-transform: uppercase; }
+  .token-label.in { color: var(--accent); opacity: 0.7; }
+  .token-label.out { color: var(--green-2); opacity: 0.7; }
+
+  /* ─── Import Banner ─── */
+  .import-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    background: rgba(255,255,255,0.015);
+    border: 1px dashed rgba(255,255,255,0.08);
+    border-radius: 8px;
+    animation: fadeUp 0.4s ease 0.03s both;
+  }
+
+  .import-banner-text {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: -0.1px;
+  }
+
+  .import-banner-text svg {
+    width: 14px;
+    height: 14px;
+    color: var(--text-subtle);
+    flex-shrink: 0;
+  }
+
+  .import-banner-label {
+    color: var(--text-subtle);
+    font-size: 12px;
+    font-weight: 510;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border-subtle);
+    padding: 1px 7px;
+    border-radius: 4px;
+    margin-right: 2px;
+  }
+
+  .import-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--accent-bg);
+    color: #fff;
+    border: none;
+    padding: 7px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 510;
+    font-family: var(--font);
+    font-feature-settings: "cv01","ss03";
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .import-btn:hover { background: var(--accent); }
+  .import-btn svg { width: 13px; height: 13px; }
+
+  .loaded-chip {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px 6px 10px;
+    background: rgba(16,185,129,0.1);
+    border: 1px solid rgba(16,185,129,0.25);
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 510;
+    color: var(--green-2);
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .loaded-chip svg { width: 13px; height: 13px; }
+
+  .loaded-chip-x {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: rgba(16,185,129,0.6);
+    display: flex;
+    align-items: center;
+    padding: 0;
+    margin-left: 4px;
+    transition: color 0.15s;
+  }
+
+  .loaded-chip-x:hover { color: var(--green-2); }
+  .loaded-chip-x svg { width: 13px; height: 13px; }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 3px; }
+
+  /* ─── Cost Estimator ─── */
+  .estimator-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    animation: fadeUp 0.4s ease 0.24s both;
+  }
+
+  .estimator-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .estimator-sub {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-subtle);
+    margin-top: 4px;
+    letter-spacing: -0.1px;
+  }
+
+  .estimator-tokens-summary {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .est-token-chip {
+    font-size: 11px;
+    font-weight: 510;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .est-token-chip.in { color: var(--accent); background: rgba(113,112,255,0.08); border-color: rgba(113,112,255,0.2); }
+  .est-token-chip.out { color: var(--green-2); background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.2); }
+
+  .estimator-input-row { position: relative; }
+
+  .estimator-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0 12px;
+    transition: border-color 0.15s;
+  }
+
+  .estimator-input-wrap:focus-within {
+    border-color: rgba(113,112,255,0.5);
+    box-shadow: 0 0 0 3px rgba(113,112,255,0.08);
+  }
+
+  .estimator-icon {
+    width: 14px;
+    height: 14px;
+    color: var(--text-subtle);
+    flex-shrink: 0;
+    margin-right: 10px;
+  }
+
+  .estimator-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    font-size: 13px;
+    font-weight: 400;
+    font-family: var(--mono);
+    color: var(--text-primary);
+    padding: 11px 0;
+    caret-color: var(--accent);
+  }
+
+  .estimator-input::placeholder { color: var(--text-subtle); font-family: var(--font); }
+
+  .estimator-btn {
+    flex-shrink: 0;
+    background: var(--accent-bg);
+    color: #fff;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 510;
+    font-family: var(--font);
+    font-feature-settings: "cv01","ss03";
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-left: 8px;
+  }
+
+  .estimator-btn:hover { background: var(--accent); }
+  .estimator-btn:active { background: var(--accent-hover); }
+
+  /* Suggestions dropdown */
+  .suggestions-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: rgba(0,0,0,0.4) 0px 8px 24px;
+    max-height: 220px;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: background 0.1s;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover, .suggestion-item.focused { background: rgba(255,255,255,0.04); }
+
+  .sug-name {
+    font-size: 13px;
+    font-weight: 510;
+    color: var(--text-primary);
+    flex: 1;
+    letter-spacing: -0.13px;
+  }
+
+  .sug-id {
+    font-size: 11px;
+    font-weight: 400;
+    font-family: var(--mono);
+    color: var(--text-subtle);
+  }
+
+  .sug-price {
+    font-size: 11px;
+    font-family: var(--mono);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* Result panel */
+  .estimator-result {
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 18px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .result-model-name {
+    font-size: 15px;
+    font-weight: 590;
+    color: var(--text-primary);
+    letter-spacing: -0.165px;
+    margin-bottom: 4px;
+  }
+
+  .model-or-link {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--accent);
+    text-decoration: none;
+    opacity: 0.8;
+    margin-bottom: 16px;
+  }
+  .model-or-link:hover { opacity: 1; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 12px;
+  }
+
+  .result-item {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .result-item-accent {
+    background: rgba(113,112,255,0.06);
+    border-color: rgba(113,112,255,0.2);
+  }
+
+  .result-label {
+    font-size: 10px;
+    font-weight: 510;
+    color: var(--text-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .result-val {
+    font-size: 18px;
+    font-weight: 400;
+    font-family: var(--mono);
+    color: var(--text-primary);
+    letter-spacing: -0.3px;
+    line-height: 1;
+  }
+
+  .result-val.accent { color: var(--accent); }
+  .result-val.large { font-size: 22px; }
+  .result-val.cheaper { color: var(--green-2); }
+  .result-val.pricier { color: #f87171; }
+
+  .result-sub {
+    font-size: 10px;
+    font-family: var(--mono);
+    color: var(--text-subtle);
+  }
+
+  .estimator-error {
+    font-size: 13px;
+    color: #f87171;
+    padding: 10px 14px;
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.2);
+    border-radius: 6px;
+  }
+
+  .estimator-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .loading-dots { display: flex; gap: 4px; }
+  .loading-dots span {
+    width: 5px; height: 5px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: dot-bounce 1.2s infinite ease-in-out both;
+  }
+  .loading-dots span:nth-child(1) { animation-delay: 0s; }
+  .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes dot-bounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ─── Fade-in ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .stat-card { animation: fadeUp 0.4s ease both; }
+  .stat-card:nth-child(1) { animation-delay: 0.04s; }
+  .stat-card:nth-child(2) { animation-delay: 0.08s; }
+  .stat-card:nth-child(3) { animation-delay: 0.12s; }
+  .stat-card:nth-child(4) { animation-delay: 0.16s; }
+  .stat-card:nth-child(5) { animation-delay: 0.20s; }
+  .chart-card { animation: fadeUp 0.4s ease 0.2s both; }
+  .table-card { animation: fadeUp 0.4s ease 0.28s both; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+    </div>
+    <span class="logo-text">OpenRouter</span>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Analytics</div>
+    <a class="sidebar-item active" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+      </svg>
+      Cost Analytics
+    </a>
+    <a class="sidebar-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/>
+      </svg>
+      Usage Trends
+    </a>
+    <a class="sidebar-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      Model Compare
+    </a>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Data</div>
+    <a class="sidebar-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+      </svg>
+      Generations Log
+    </a>
+    <a class="sidebar-item" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>
+      </svg>
+      API Keys
+    </a>
+  </div>
+
+  <div class="sidebar-meta" id="sidebarMeta">Mar 13 – Apr 8, 2026</div>
+</aside>
+
+<!-- Main content -->
+<main class="main">
+  <div class="topbar">
+    <span class="topbar-title">Cost Analytics</span>
+    <span class="topbar-range" id="topbarRange">2026-03-13 → 2026-04-08</span>
+  </div>
+
+  <div class="content">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <h1 class="page-title">Spending Overview</h1>
+      <p class="page-subtitle" id="pageSubtitle">27 days · 13,758 requests · all API keys combined</p>
+    </div>
+
+    <!-- Import banner -->
+    <div id="importBanner" class="import-banner">
+      <div class="import-banner-text">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/>
+        </svg>
+        <span><span class="import-banner-label">Sample data</span> Viewing demo stats — import your own OpenRouter CSV to see your data</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <label class="import-btn" for="csvFileInput">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+          </svg>
+          Import CSV
+        </label>
+        <input id="csvFileInput" type="file" accept=".csv,text/csv" style="display:none" />
+      </div>
+    </div>
+    <!-- Loaded chip (shown after CSV import) -->
+    <div id="loadedChip" class="loaded-chip">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="20 6 9 17 4 12"/>
+      </svg>
+      <span id="loadedChipText">Loaded: file.csv · 1000 rows</span>
+      <button class="loaded-chip-x" id="resetCsvBtn" title="Reset to sample data">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total Cost</div>
+        <div class="stat-value accent" id="statCost">$56.37</div>
+        <div class="stat-sub" id="statCostSub">~$2.09 / day avg</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Input Tokens</div>
+        <div class="stat-value" id="statInput">869M</div>
+        <div class="stat-sub" id="statInputSub">869,417,798 total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Output Tokens</div>
+        <div class="stat-value green" id="statOutput">4.07M</div>
+        <div class="stat-sub" id="statOutputSub">4,070,537 total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cached Tokens</div>
+        <div class="stat-value" id="statCached">629M</div>
+        <div class="stat-sub" id="statCachedSub">72.4% cache hit rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Requests</div>
+        <div class="stat-value" id="statRequests">13,758</div>
+        <div class="stat-sub" id="statRequestsSub">509 / day avg</div>
+      </div>
+    </div>
+
+    <!-- Charts row -->
+    <div class="charts-row">
+      <!-- Daily cost chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Daily Cost</span>
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background: #7170ff;"></div>
+              USD / day
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="costChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Daily tokens chart -->
+      <div class="chart-card">
+        <div class="chart-header">
+          <span class="chart-title">Daily Tokens</span>
+          <div class="chart-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background: #7170ff;"></div>
+              Input
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background: #10b981;"></div>
+              Output
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="tokenChart"></canvas>
+        </div>
+        <div class="chart-note">Output tokens use right axis (×100 scale)</div>
+      </div>
+    </div>
+
+    <!-- Cost Estimator -->
+    <div class="estimator-card">
+      <div class="estimator-header">
+        <div>
+          <div class="chart-title">Cost Estimator</div>
+          <div class="estimator-sub">Paste any OpenRouter model URL or slug to see what your historical usage would cost</div>
+        </div>
+        <div class="estimator-tokens-summary">
+          <span class="est-token-chip in" id="estChipIn">869M input</span>
+          <span class="est-token-chip out" id="estChipOut">4.07M output</span>
+        </div>
+      </div>
+
+      <div class="estimator-input-row">
+        <div class="estimator-input-wrap">
+          <svg class="estimator-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input
+            id="modelInput"
+            class="estimator-input"
+            type="text"
+            placeholder="openrouter.ai/anthropic/claude-opus-4  or  anthropic/claude-opus-4"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button id="estimateBtn" class="estimator-btn">Calculate</button>
+        </div>
+        <div id="suggestions" class="suggestions-list" style="display:none"></div>
+      </div>
+
+      <div id="estimatorResult" class="estimator-result" style="display:none">
+        <div class="result-model-name" id="resultModelName"></div>
+        <a id="resultOrLink" class="model-or-link" href="#" target="_blank" style="display:none">View pricing on OpenRouter ↗</a>
+        <div class="result-grid">
+          <div class="result-item">
+            <div class="result-label">Input Price</div>
+            <div class="result-val" id="resultInputPrice">—</div>
+            <div class="result-sub">per 1M tokens</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Output Price</div>
+            <div class="result-val" id="resultOutputPrice">—</div>
+            <div class="result-sub">per 1M tokens</div>
+          </div>
+          <div class="result-item result-item-accent">
+            <div class="result-label">Estimated Total</div>
+            <div class="result-val accent large" id="resultTotal">—</div>
+            <div class="result-sub" id="resultVsActual"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Input Cost</div>
+            <div class="result-val" id="resultInputCost">—</div>
+            <div class="result-sub" id="resultInputSub">869M tokens</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">Output Cost</div>
+            <div class="result-val" id="resultOutputCost">—</div>
+            <div class="result-sub" id="resultOutputSub">4.07M tokens</div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">vs Actual Spend</div>
+            <div class="result-val" id="resultDiff">—</div>
+            <div class="result-sub" id="resultDiffLabel"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="estimatorError" class="estimator-error" style="display:none"></div>
+      <div id="estimatorLoading" class="estimator-loading" style="display:none">
+        <div class="loading-dots"><span></span><span></span><span></span></div>
+        Fetching model pricing…
+      </div>
+    </div>
+
+    <!-- Model breakdown -->
+    <div class="table-card">
+      <div class="table-header-row">
+        <span class="table-title">Model Breakdown</span>
+        <span class="table-count" id="tableCount">20 models</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Model</th>
+            <th>Requests</th>
+            <th>Input Tokens</th>
+            <th>Output Tokens</th>
+            <th>Cached</th>
+            <th>Cost</th>
+          </tr>
+        </thead>
+        <tbody id="modelTableBody"></tbody>
+      </table>
+    </div>
+
+  </div>
+</main>
+
+<script>
+const DATA = {"totals":{"cost":56.3735,"input":869417798,"output":4070537,"cached":629757201,"reasoning":1420354,"requests":13758},"daily":[{"date":"2026-03-13","cost":0.682267,"input":2945927,"output":32776,"cached":2254912,"reasoning":11805,"requests":159},{"date":"2026-03-14","cost":1.98476,"input":13796402,"output":71456,"cached":12453681,"reasoning":20869,"requests":304},{"date":"2026-03-15","cost":1.595871,"input":10096553,"output":38790,"cached":8635520,"reasoning":11490,"requests":164},{"date":"2026-03-16","cost":23.895876,"input":59903104,"output":212522,"cached":50283044,"reasoning":58681,"requests":684},{"date":"2026-03-17","cost":4.253639,"input":12982844,"output":69769,"cached":9019904,"reasoning":16524,"requests":276},{"date":"2026-03-18","cost":0.179111,"input":19084599,"output":54755,"cached":16200576,"reasoning":17269,"requests":210},{"date":"2026-03-19","cost":0.617506,"input":40803591,"output":152930,"cached":37822283,"reasoning":38243,"requests":605},{"date":"2026-03-20","cost":0.0,"input":32200981,"output":84041,"cached":26399739,"reasoning":17896,"requests":339},{"date":"2026-03-21","cost":0.098902,"input":25725638,"output":104124,"cached":20171373,"reasoning":19731,"requests":425},{"date":"2026-03-22","cost":0.591702,"input":32101288,"output":161288,"cached":28618905,"reasoning":31917,"requests":701},{"date":"2026-03-23","cost":0.0,"input":13713259,"output":46512,"cached":10370349,"reasoning":8514,"requests":194},{"date":"2026-03-24","cost":0.043061,"input":31037298,"output":161160,"cached":25054965,"reasoning":42579,"requests":635},{"date":"2026-03-25","cost":0.270675,"input":22239787,"output":116746,"cached":15225566,"reasoning":52453,"requests":383},{"date":"2026-03-26","cost":3.168226,"input":63877980,"output":302761,"cached":42673429,"reasoning":114634,"requests":810},{"date":"2026-03-27","cost":0.511077,"input":92417690,"output":462162,"cached":77890172,"reasoning":149803,"requests":1732},{"date":"2026-03-28","cost":1.673459,"input":92826962,"output":394009,"cached":76253587,"reasoning":99012,"requests":1393},{"date":"2026-03-29","cost":1.367111,"input":19878859,"output":46955,"cached":11911862,"reasoning":14470,"requests":228},{"date":"2026-03-30","cost":0.088805,"input":1719118,"output":8156,"cached":1008612,"reasoning":2559,"requests":29},{"date":"2026-03-31","cost":1.075632,"input":27856091,"output":95454,"cached":18294038,"reasoning":29238,"requests":379},{"date":"2026-04-01","cost":0.16098,"input":5514075,"output":28382,"cached":3821870,"reasoning":7510,"requests":128},{"date":"2026-04-02","cost":0.718932,"input":42643886,"output":174394,"cached":32234081,"reasoning":45705,"requests":592},{"date":"2026-04-03","cost":1.775478,"input":24602508,"output":97435,"cached":18233991,"reasoning":30555,"requests":387},{"date":"2026-04-04","cost":0.832346,"input":28345577,"output":173999,"cached":6161139,"reasoning":49611,"requests":481},{"date":"2026-04-05","cost":0.53972,"input":36631941,"output":127801,"cached":2240881,"reasoning":45583,"requests":356},{"date":"2026-04-06","cost":1.398335,"input":29523437,"output":177120,"cached":14085019,"reasoning":78163,"requests":671},{"date":"2026-04-07","cost":2.892958,"input":35971038,"output":143353,"cached":26227613,"reasoning":63765,"requests":512},{"date":"2026-04-08","cost":5.957101,"input":50977365,"output":531687,"cached":36210090,"reasoning":341775,"requests":981}],"models":[{"model":"anthropic/claude-4.6-sonnet-20260217","cost":17.35173,"input":21517002,"output":65462,"cached":18553393,"reasoning":5592,"requests":153},{"model":"minimax/minimax-m2.7-20260318","cost":13.29028,"input":105469821,"output":423777,"cached":85532823,"reasoning":173356,"requests":1564},{"model":"z-ai/glm-5-20260211","cost":10.92463,"input":30734095,"output":112995,"cached":24723136,"reasoning":34431,"requests":440},{"model":"moonshotai/kimi-k2.5-0127","cost":5.622545,"input":34439369,"output":179667,"cached":29595089,"reasoning":59573,"requests":773},{"model":"xiaomi/mimo-v2-omni-20260318","cost":4.007972,"input":446774642,"output":1900519,"cached":351923333,"reasoning":455864,"requests":7172},{"model":"minimax/minimax-m2.5-20260211","cost":3.52973,"input":41391941,"output":350466,"cached":21047296,"reasoning":162642,"requests":1030},{"model":"stepfun/step-3.5-flash","cost":1.644084,"input":64146182,"output":513193,"cached":47542144,"reasoning":373522,"requests":926},{"model":"openai/gpt-oss-120b","cost":0.002556,"input":15216,"output":11741,"cached":384,"reasoning":5827,"requests":9},{"model":"qwen/qwen3.6-plus-04-02","cost":0.0,"input":65896752,"output":266701,"cached":0,"reasoning":77948,"requests":782},{"model":"xiaomi/mimo-v2-pro-20260318","cost":0.0,"input":21475653,"output":98484,"cached":19864256,"reasoning":28589,"requests":388},{"model":"openrouter/hunter-alpha","cost":0.0,"input":36708802,"output":125298,"cached":30973056,"reasoning":34916,"requests":495},{"model":"arcee-ai/trinity-mini-20251201","cost":0.0,"input":844776,"output":21992,"cached":0,"reasoning":8039,"requests":18},{"model":"meta-llama/llama-3.3-70b-instruct","cost":0.0,"input":195,"output":9,"cached":0,"reasoning":0,"requests":1},{"model":"mistralai/mistral-small-3.1-24b-instruct-2503","cost":0.0,"input":66,"output":0,"cached":0,"reasoning":0,"requests":1},{"model":"qwen/qwen3-4b-04-28","cost":0.0,"input":141,"output":19,"cached":0,"reasoning":0,"requests":1},{"model":"qwen/qwen3-coder-480b-a35b-07-25","cost":0.0,"input":250,"output":12,"cached":0,"reasoning":0,"requests":1},{"model":"qwen/qwen3-next-80b-a3b-instruct-2509","cost":0.0,"input":132,"output":14,"cached":0,"reasoning":0,"requests":1},{"model":"nvidia/nemotron-nano-12b-v2-vl","cost":0.0,"input":220,"output":101,"cached":0,"reasoning":0,"requests":1},{"model":"nvidia/nemotron-3-super-120b-a12b-20230311","cost":0.0,"input":250,"output":48,"cached":0,"reasoning":35,"requests":1},{"model":"openrouter/healer-alpha","cost":0.0,"input":2293,"output":39,"cached":2291,"reasoning":20,"requests":1}]};
+
+// ── Helpers ──
+function fmtM(n) {
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+  return n.toString();
+}
+
+function fmtDate(d) {
+  const [, m, day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(m) - 1] + ' ' + parseInt(day);
+}
+
+function modelLabel(slug) {
+  const map = {
+    'anthropic/claude-4.6-sonnet-20260217': 'Claude Sonnet 4.6',
+    'minimax/minimax-m2.7-20260318': 'MiniMax M2.7',
+    'z-ai/glm-5-20260211': 'Z AI GLM-5',
+    'moonshotai/kimi-k2.5-0127': 'Kimi K2.5',
+    'xiaomi/mimo-v2-omni-20260318': 'MiMo V2 Omni',
+    'minimax/minimax-m2.5-20260211': 'MiniMax M2.5',
+    'stepfun/step-3.5-flash': 'Step 3.5 Flash',
+    'openai/gpt-oss-120b': 'GPT OSS 120B',
+    'qwen/qwen3.6-plus-04-02': 'Qwen 3.6 Plus',
+    'xiaomi/mimo-v2-pro-20260318': 'MiMo V2 Pro',
+    'openrouter/hunter-alpha': 'Hunter Alpha',
+    'arcee-ai/trinity-mini-20251201': 'Trinity Mini',
+  };
+  if (map[slug]) return map[slug];
+  const parts = slug.split('/');
+  return parts[parts.length - 1].replace(/-/g, ' ');
+}
+
+function providerLabel(slug) {
+  const p = slug.split('/')[0];
+  const map = { anthropic: 'Anthropic', minimax: 'MiniMax', 'z-ai': 'Z AI', moonshotai: 'Moonshot', xiaomi: 'Xiaomi', stepfun: 'StepFun', openai: 'OpenAI', qwen: 'Qwen', openrouter: 'OpenRouter', 'arcee-ai': 'Arcee AI', 'meta-llama': 'Meta', mistralai: 'Mistral', nvidia: 'NVIDIA' };
+  return map[p] || p;
+}
+
+// Provider colors
+const provColors = {
+  anthropic: '#c0783a',
+  minimax: '#4f7de0',
+  'z-ai': '#e056a0',
+  moonshotai: '#8b5cf6',
+  xiaomi: '#f97316',
+  stepfun: '#06b6d4',
+  openai: '#10b981',
+  qwen: '#eab308',
+  openrouter: '#7170ff',
+  'arcee-ai': '#ec4899',
+  default: '#62666d',
+};
+
+function provColor(slug) {
+  const p = slug.split('/')[0];
+  return provColors[p] || provColors.default;
+}
+
+// ── Chart defaults ──
+Chart.defaults.color = '#62666d';
+Chart.defaults.font.family = "'Inter', sans-serif";
+Chart.defaults.font.size = 11;
+
+const gridColor = 'rgba(255,255,255,0.04)';
+const tickColor = '#62666d';
+
+// ── Daily Cost Chart ──
+const labels = DATA.daily.map(d => fmtDate(d.date));
+const costs = DATA.daily.map(d => +d.cost.toFixed(4));
+
+const costCtx = document.getElementById('costChart').getContext('2d');
+const costGrad = costCtx.createLinearGradient(0, 0, 0, 200);
+costGrad.addColorStop(0, 'rgba(113,112,255,0.25)');
+costGrad.addColorStop(1, 'rgba(113,112,255,0.01)');
+
+let costChartInst, tokenChartInst;
+costChartInst = new Chart(costCtx, {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{
+      data: costs,
+      backgroundColor: costs.map(c => c > 10 ? 'rgba(113,112,255,0.85)' : 'rgba(113,112,255,0.45)'),
+      borderColor: costs.map(c => c > 10 ? '#7170ff' : 'rgba(113,112,255,0.6)'),
+      borderWidth: 1,
+      borderRadius: 3,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 600, easing: 'easeOutQuart' },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#191a1b',
+        borderColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1,
+        titleColor: '#f7f8f8',
+        bodyColor: '#8a8f98',
+        padding: 10,
+        callbacks: {
+          label: ctx => `$${ctx.parsed.y.toFixed(4)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: tickColor, maxTicksLimit: 8, maxRotation: 0, font: { size: 10 } },
+        border: { display: false }
+      },
+      y: {
+        grid: { color: gridColor },
+        ticks: { color: tickColor, callback: v => '$' + v.toFixed(0), font: { size: 10 } },
+        border: { display: false }
+      }
+    }
+  }
+});
+
+// ── Daily Token Chart (dual axis) ──
+const inputTokens = DATA.daily.map(d => d.input);
+const outputTokens = DATA.daily.map(d => d.output);
+
+const tokenCtx = document.getElementById('tokenChart').getContext('2d');
+const inputGrad = tokenCtx.createLinearGradient(0, 0, 0, 200);
+inputGrad.addColorStop(0, 'rgba(113,112,255,0.18)');
+inputGrad.addColorStop(1, 'rgba(113,112,255,0.01)');
+
+const outputGrad = tokenCtx.createLinearGradient(0, 0, 0, 200);
+outputGrad.addColorStop(0, 'rgba(16,185,129,0.18)');
+outputGrad.addColorStop(1, 'rgba(16,185,129,0.01)');
+
+tokenChartInst = new Chart(tokenCtx, {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [
+      {
+        label: 'Input',
+        data: inputTokens,
+        borderColor: '#7170ff',
+        backgroundColor: inputGrad,
+        borderWidth: 1.5,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: '#7170ff',
+        yAxisID: 'yLeft',
+      },
+      {
+        label: 'Output',
+        data: outputTokens,
+        borderColor: '#10b981',
+        backgroundColor: outputGrad,
+        borderWidth: 1.5,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        pointHoverBackgroundColor: '#10b981',
+        yAxisID: 'yRight',
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 700, easing: 'easeOutQuart' },
+    interaction: { mode: 'index', intersect: false },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: '#191a1b',
+        borderColor: 'rgba(255,255,255,0.08)',
+        borderWidth: 1,
+        titleColor: '#f7f8f8',
+        bodyColor: '#8a8f98',
+        padding: 10,
+        callbacks: {
+          label: ctx => `${ctx.dataset.label}: ${fmtM(ctx.parsed.y)}`
+        }
+      }
+    },
+    scales: {
+      x: {
+        grid: { display: false },
+        ticks: { color: tickColor, maxTicksLimit: 8, maxRotation: 0, font: { size: 10 } },
+        border: { display: false }
+      },
+      yLeft: {
+        position: 'left',
+        grid: { color: gridColor },
+        ticks: { color: '#7170ff', callback: v => fmtM(v), font: { size: 10 } },
+        border: { display: false }
+      },
+      yRight: {
+        position: 'right',
+        grid: { display: false },
+        ticks: { color: '#10b981', callback: v => fmtM(v), font: { size: 10 } },
+        border: { display: false }
+      }
+    }
+  }
+});
+
+// ── Model Table ──
+const maxCost = Math.max(...DATA.models.map(m => m.cost));
+const tbody = document.getElementById('modelTableBody');
+
+DATA.models.forEach(m => {
+  const costPct = maxCost > 0 ? (m.cost / maxCost * 100) : 0;
+  const isZero = m.cost === 0;
+  const prov = m.model.split('/')[0];
+  const color = provColor(m.model);
+
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td>
+      <div class="model-name">
+        <div class="model-provider-dot" style="background:${color}"></div>
+        <div>
+          <div class="model-slug">${modelLabel(m.model)}</div>
+          <div class="model-provider">${providerLabel(m.model)}</div>
+        </div>
+      </div>
+    </td>
+    <td class="${isZero ? 'zero' : ''}">${m.requests.toLocaleString()}</td>
+    <td class="${isZero ? 'zero' : ''}">
+      <div class="token-split">
+        <div class="token-val">
+          <span class="token-label in">in</span>
+          <span>${fmtM(m.input)}</span>
+        </div>
+      </div>
+    </td>
+    <td class="${isZero ? 'zero' : ''}">
+      <div class="token-split">
+        <div class="token-val">
+          <span class="token-label out">out</span>
+          <span>${fmtM(m.output)}</span>
+        </div>
+      </div>
+    </td>
+    <td class="${isZero ? 'zero' : ''}">${fmtM(m.cached)}</td>
+    <td class="cost-cell ${isZero ? 'zero' : ''}">
+      <div class="cost-bar-wrap">
+        <span>${isZero ? '—' : '$' + m.cost.toFixed(4)}</span>
+        ${!isZero ? `<div class="cost-bar-track"><div class="cost-bar-fill" style="width:${costPct.toFixed(1)}%"></div></div>` : ''}
+      </div>
+    </td>
+  `;
+  tbody.appendChild(tr);
+});
+
+// ── Cost Estimator ──
+let TOTAL_INPUT = 869417798;
+let TOTAL_OUTPUT = 4070537;
+let ACTUAL_SPEND = 56.3735;
+
+let allModels = [];
+let focusedSugIdx = -1;
+
+// Fetch model list from OpenRouter public API
+async function loadModels() {
+  try {
+    const r = await fetch('https://openrouter.ai/api/v1/models');
+    const json = await r.json();
+    allModels = (json.data || []).filter(m => m.pricing && m.pricing.prompt !== undefined);
+  } catch(e) {
+    console.warn('Could not load models list:', e);
+  }
+}
+loadModels();
+
+function parseModelSlug(raw) {
+  raw = raw.trim();
+  // Strip URL prefix
+  raw = raw.replace(/^https?:\/\/(www\.)?openrouter\.ai\//, '');
+  // Strip any trailing path segments (e.g. /pricing, /api)
+  raw = raw.replace(/\/(pricing|api|docs|context|parameters).*$/, '');
+  return raw;
+}
+
+async function findModel(slug) {
+  // Exact match first
+  let m = allModels.find(m => m.id === slug);
+  if (m) return m;
+  // Case-insensitive
+  const low = slug.toLowerCase();
+  m = allModels.find(m => m.id.toLowerCase() === low);
+  if (m) return m;
+  // Partial — slug ends with the input
+  m = allModels.find(m => m.id.toLowerCase().endsWith(low));
+  if (m) return m;
+  // Fallback: fetch individual model from OpenRouter API
+  try {
+    const r = await fetch(`https://openrouter.ai/api/v1/models?id=${encodeURIComponent(slug)}`);
+    const json = await r.json();
+    const candidates = (json.data || []).filter(m => m.pricing && m.pricing.prompt !== undefined);
+    if (candidates.length > 0) return candidates[0];
+  } catch(e) {
+    console.warn('Fallback model fetch failed:', e);
+  }
+  return null;
+}
+
+function getSuggestions(query) {
+  if (!query || query.length < 2) return [];
+  const low = query.toLowerCase();
+  return allModels
+    .filter(m => m.id.toLowerCase().includes(low) || (m.name||'').toLowerCase().includes(low))
+    .slice(0, 8);
+}
+
+function showSuggestions(items) {
+  const el = document.getElementById('suggestions');
+  if (!items.length) { el.style.display = 'none'; return; }
+  el.innerHTML = items.map((m, i) => {
+    const pIn = parseFloat(m.pricing.prompt) * 1e6;
+    const pOut = parseFloat(m.pricing.completion) * 1e6;
+    const priceStr = `$${pIn.toFixed(2)} / $${pOut.toFixed(2)}`;
+    return `<div class="suggestion-item" data-idx="${i}" data-id="${m.id}">
+      <span class="sug-name">${m.name || m.id}</span>
+      <span class="sug-id">${m.id}</span>
+      <span class="sug-price">${priceStr}</span>
+    </div>`;
+  }).join('');
+  el.style.display = 'block';
+  focusedSugIdx = -1;
+
+  el.querySelectorAll('.suggestion-item').forEach(item => {
+    item.addEventListener('mousedown', e => {
+      e.preventDefault();
+      const id = item.dataset.id;
+      document.getElementById('modelInput').value = id;
+      el.style.display = 'none';
+      calculate(id);
+    });
+  });
+}
+
+async function calculate(slug) {
+  const result = document.getElementById('estimatorResult');
+  const error = document.getElementById('estimatorError');
+  const loading = document.getElementById('estimatorLoading');
+
+  result.style.display = 'none';
+  error.style.display = 'none';
+  loading.style.display = 'flex';
+
+  const model = await findModel(slug);
+  loading.style.display = 'none';
+
+  if (!model) {
+    error.textContent = `Model "${slug}" not found. Try a slug like anthropic/claude-opus-4 or paste an OpenRouter URL.`;
+    error.style.display = 'block';
+    return;
+  }
+
+  // Use the effective (weighted avg) pricing from OpenRouter's pricing page API.
+  // canonical_slug is the permaslug required by the effective-pricing endpoint.
+  const permaslug = model.canonical_slug || model.id;
+  let priceIn, priceOut, usingWeighted = false;
+  try {
+    const ep = await fetch(
+      `/api/effective-pricing?permaslug=${encodeURIComponent(permaslug)}`
+    );
+    const epJson = await ep.json();
+    const d = epJson.data || epJson;
+    if (d.weightedInputPrice != null && d.weightedOutputPrice != null) {
+      // API returns price per 1M tokens; convert to per-token
+      priceIn  = d.weightedInputPrice  / 1e6;
+      priceOut = d.weightedOutputPrice / 1e6;
+      usingWeighted = true;
+    }
+  } catch(e) {
+    console.warn('Effective pricing fetch failed, falling back to list price:', e);
+  }
+  if (!usingWeighted) {
+    priceIn  = parseFloat(model.pricing.prompt);     // per token
+    priceOut = parseFloat(model.pricing.completion); // per token
+  }
+
+  const costIn = TOTAL_INPUT * priceIn;
+  const costOut = TOTAL_OUTPUT * priceOut;
+  const total = costIn + costOut;
+  const diff = total - ACTUAL_SPEND;
+  const diffPct = ((diff / ACTUAL_SPEND) * 100).toFixed(1);
+  const cheaper = diff < 0;
+
+  document.getElementById('resultModelName').textContent = model.name || model.id;
+
+  const orLink = document.getElementById('resultOrLink');
+  orLink.href = `https://openrouter.ai/${model.id}/pricing`;
+  orLink.style.display = 'inline-block';
+
+  const priceLabel = usingWeighted ? ' (weighted avg)' : '';
+  document.getElementById('resultInputPrice').textContent = '$' + (priceIn * 1e6).toFixed(4) + priceLabel;
+  document.getElementById('resultOutputPrice').textContent = '$' + (priceOut * 1e6).toFixed(4) + priceLabel;
+  document.getElementById('resultTotal').textContent = '$' + total.toFixed(2);
+  document.getElementById('resultInputCost').textContent = '$' + costIn.toFixed(2);
+  document.getElementById('resultOutputCost').textContent = '$' + costOut.toFixed(2);
+
+  const diffEl = document.getElementById('resultDiff');
+  const diffLabel = document.getElementById('resultDiffLabel');
+  diffEl.textContent = (diff >= 0 ? '+' : '') + '$' + diff.toFixed(2);
+  diffEl.className = 'result-val ' + (cheaper ? 'cheaper' : 'pricier');
+  diffLabel.textContent = cheaper
+    ? `${Math.abs(diffPct)}% cheaper than actual`
+    : `${Math.abs(diffPct)}% more than actual`;
+
+  const vsEl = document.getElementById('resultVsActual');
+  vsEl.textContent = `actual spend: $${ACTUAL_SPEND.toFixed(2)}`;
+
+  result.style.display = 'block';
+}
+
+// ── CSV Import ──
+function renderDashboard(d) {
+  // Update estimator globals
+  TOTAL_INPUT  = d.totals.input;
+  TOTAL_OUTPUT = d.totals.output;
+  ACTUAL_SPEND = d.totals.cost;
+
+  // Stat cards
+  const days = d.daily.length || 1;
+  document.getElementById('statCost').textContent = '$' + d.totals.cost.toFixed(2);
+  document.getElementById('statCostSub').textContent = '~$' + (d.totals.cost / days).toFixed(2) + ' / day avg';
+  document.getElementById('statInput').textContent = fmtM(d.totals.input);
+  document.getElementById('statInputSub').textContent = d.totals.input.toLocaleString() + ' total';
+  document.getElementById('statOutput').textContent = fmtM(d.totals.output);
+  document.getElementById('statOutputSub').textContent = d.totals.output.toLocaleString() + ' total';
+  document.getElementById('statCached').textContent = fmtM(d.totals.cached);
+  const cacheHit = d.totals.input > 0 ? (d.totals.cached / d.totals.input * 100).toFixed(1) : '0.0';
+  document.getElementById('statCachedSub').textContent = cacheHit + '% cache hit rate';
+  document.getElementById('statRequests').textContent = d.totals.requests.toLocaleString();
+  document.getElementById('statRequestsSub').textContent = Math.round(d.totals.requests / days).toLocaleString() + ' / day avg';
+
+  // Cost chart
+  const newLabels = d.daily.map(r => fmtDate(r.date));
+  const newCosts = d.daily.map(r => +r.cost.toFixed(4));
+  costChartInst.data.labels = newLabels;
+  costChartInst.data.datasets[0].data = newCosts;
+  costChartInst.data.datasets[0].backgroundColor = newCosts.map(c => c > 10 ? 'rgba(113,112,255,0.85)' : 'rgba(113,112,255,0.45)');
+  costChartInst.data.datasets[0].borderColor = newCosts.map(c => c > 10 ? '#7170ff' : 'rgba(113,112,255,0.6)');
+  costChartInst.update();
+
+  // Token chart
+  tokenChartInst.data.labels = newLabels;
+  tokenChartInst.data.datasets[0].data = d.daily.map(r => r.input);
+  tokenChartInst.data.datasets[1].data = d.daily.map(r => r.output);
+  tokenChartInst.update();
+
+  // Model table
+  const tbody = document.getElementById('modelTableBody');
+  tbody.innerHTML = '';
+  const maxC = Math.max(...d.models.map(m => m.cost), 0.0001);
+  d.models.forEach(m => {
+    const costPct = (m.cost / maxC * 100);
+    const isZero = m.cost === 0;
+    const color = provColor(m.model);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="model-name"><div class="model-provider-dot" style="background:${color}"></div><div><div class="model-slug">${modelLabel(m.model)}</div><div class="model-provider">${providerLabel(m.model)}</div></div></div></td>
+      <td class="${isZero?'zero':''}">${m.requests.toLocaleString()}</td>
+      <td class="${isZero?'zero':''}"><div class="token-split"><div class="token-val"><span class="token-label in">in</span><span>${fmtM(m.input)}</span></div></div></td>
+      <td class="${isZero?'zero':''}"><div class="token-split"><div class="token-val"><span class="token-label out">out</span><span>${fmtM(m.output)}</span></div></div></td>
+      <td class="${isZero?'zero':''}">${fmtM(m.cached)}</td>
+      <td class="cost-cell ${isZero?'zero':''}"><div class="cost-bar-wrap"><span>${isZero?'—':'$'+m.cost.toFixed(4)}</span>${!isZero?`<div class="cost-bar-track"><div class="cost-bar-fill" style="width:${costPct.toFixed(1)}%"></div></div>`:''}</div></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('tableCount').textContent = d.models.length + ' models';
+
+  // Estimator sub-labels
+  document.getElementById('resultInputSub').textContent = fmtM(d.totals.input) + ' tokens';
+  document.getElementById('resultOutputSub').textContent = fmtM(d.totals.output) + ' tokens';
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQuotes && line[i+1] === '"') { cur += '"'; i++; }
+      else inQuotes = !inQuotes;
+    } else if (c === ',' && !inQuotes) {
+      result.push(cur); cur = '';
+    } else {
+      cur += c;
+    }
+  }
+  result.push(cur);
+  return result;
+}
+
+function parseOpenRouterCSV(text) {
+  const lines = text.trim().split('\n');
+  if (lines.length < 2) throw new Error('CSV appears empty');
+  const header = parseCSVLine(lines[0]);
+  const idx = name => header.indexOf(name);
+
+  const iDate   = idx('created_at');
+  const iCost   = idx('cost_total') >= 0 ? idx('cost_total') : idx('cost');
+  const iInput  = idx('tokens_prompt') >= 0 ? idx('tokens_prompt') : idx('prompt_tokens');
+  const iOutput = idx('tokens_completion') >= 0 ? idx('tokens_completion') : idx('completion_tokens');
+  const iReason = idx('tokens_reasoning');
+  const iCached = idx('tokens_cached');
+  const iModel  = idx('model_permaslug') >= 0 ? idx('model_permaslug') : idx('model');
+
+  if (iCost < 0 || iInput < 0 || iOutput < 0) throw new Error('Unrecognised CSV format — expected OpenRouter export columns');
+
+  const dailyMap = {};
+  const modelMap = {};
+  const totals   = { cost: 0, input: 0, output: 0, cached: 0, reasoning: 0, requests: 0 };
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = parseCSVLine(lines[i]);
+    if (!cols || cols.length < 3) continue;
+    const cost     = parseFloat(cols[iCost])   || 0;
+    const input    = parseInt(cols[iInput])    || 0;
+    const output   = parseInt(cols[iOutput])   || 0;
+    const reasoning= iReason >= 0 ? (parseInt(cols[iReason]) || 0) : 0;
+    const cached   = iCached >= 0 ? (parseInt(cols[iCached]) || 0) : 0;
+    const model    = iModel >= 0 ? cols[iModel].replace(/"/g,'').trim() : 'unknown';
+    const date     = iDate >= 0 ? (cols[iDate] || '').substring(0,10) : 'unknown';
+
+    totals.cost     += cost;
+    totals.input    += input;
+    totals.output   += output;
+    totals.cached   += cached;
+    totals.reasoning+= reasoning;
+    totals.requests ++;
+
+    if (!dailyMap[date]) dailyMap[date] = { date, cost:0, input:0, output:0, cached:0, reasoning:0, requests:0 };
+    dailyMap[date].cost     += cost;
+    dailyMap[date].input    += input;
+    dailyMap[date].output   += output;
+    dailyMap[date].cached   += cached;
+    dailyMap[date].reasoning+= reasoning;
+    dailyMap[date].requests ++;
+
+    if (!modelMap[model]) modelMap[model] = { model, cost:0, input:0, output:0, cached:0, reasoning:0, requests:0 };
+    modelMap[model].cost     += cost;
+    modelMap[model].input    += input;
+    modelMap[model].output   += output;
+    modelMap[model].cached   += cached;
+    modelMap[model].reasoning+= reasoning;
+    modelMap[model].requests ++;
+  }
+
+  const daily  = Object.values(dailyMap).sort((a,b) => a.date.localeCompare(b.date));
+  const models = Object.values(modelMap).sort((a,b) => b.cost - a.cost);
+  return { totals, daily, models };
+}
+
+document.getElementById('csvFileInput').addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = parseOpenRouterCSV(ev.target.result);
+      if (data.totals.requests === 0) {
+        alert('No valid rows found. Make sure you uploaded an OpenRouter CSV export.');
+        return;
+      }
+      renderDashboard(data);
+      document.getElementById('importBanner').style.display = 'none';
+      document.getElementById('loadedChip').style.display = 'flex';
+      document.getElementById('loadedChipText').textContent =
+        `Loaded: ${file.name} · ${data.totals.requests.toLocaleString()} rows`;
+      document.getElementById('estimatorResult').style.display = 'none';
+    } catch(err) {
+      alert('Error parsing CSV: ' + err.message);
+      console.error(err);
+    }
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('resetCsvBtn').addEventListener('click', () => {
+  renderDashboard(DATA);
+  document.getElementById('importBanner').style.display = 'flex';
+  document.getElementById('loadedChip').style.display = 'none';
+  document.getElementById('csvFileInput').value = '';
+  document.getElementById('estimatorResult').style.display = 'none';
+});
+
+// Input events
+const modelInput = document.getElementById('modelInput');
+const suggestionsEl = document.getElementById('suggestions');
+
+modelInput.addEventListener('input', () => {
+  const raw = modelInput.value;
+  const slug = parseModelSlug(raw);
+  const sugs = getSuggestions(slug);
+  showSuggestions(sugs);
+});
+
+modelInput.addEventListener('keydown', e => {
+  const items = suggestionsEl.querySelectorAll('.suggestion-item');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    focusedSugIdx = Math.min(focusedSugIdx + 1, items.length - 1);
+    items.forEach((el, i) => el.classList.toggle('focused', i === focusedSugIdx));
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    focusedSugIdx = Math.max(focusedSugIdx - 1, -1);
+    items.forEach((el, i) => el.classList.toggle('focused', i === focusedSugIdx));
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (focusedSugIdx >= 0 && items[focusedSugIdx]) {
+      const id = items[focusedSugIdx].dataset.id;
+      modelInput.value = id;
+      suggestionsEl.style.display = 'none';
+      calculate(id);
+    } else {
+      suggestionsEl.style.display = 'none';
+      calculate(parseModelSlug(modelInput.value));
+    }
+  } else if (e.key === 'Escape') {
+    suggestionsEl.style.display = 'none';
+  }
+});
+
+modelInput.addEventListener('blur', () => {
+  setTimeout(() => { suggestionsEl.style.display = 'none'; }, 150);
+});
+
+document.getElementById('estimateBtn').addEventListener('click', () => {
+  suggestionsEl.style.display = 'none';
+  calculate(parseModelSlug(modelInput.value));
+});
+</script>
+</body>
+</html>
